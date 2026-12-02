@@ -20,9 +20,16 @@ Add this to Cynthia's working-directory `plugins.toml`:
 ```toml
 [[plugins]]
 name = "sample"
-repository = "https://github.com/serenagrace/cynthia-plugin"
+repository = "serenagrace/cynthia-plugin"
 ref = "master"
 ```
+
+The explicit name is required because the manifest calls this plugin `sample`,
+not `cynthia-plugin`. This short repository form requires Cynthia 2.0.3 or later.
+On older hosts, set `repository` to
+`"https://github.com/serenagrace/cynthia-plugin"` instead. If you already use a
+`plugins = [...]` array, add this entry as an inline table rather than combining
+the array with `[[plugins]]` sections.
 
 Restart Cynthia to install and load it, then use `/sample_echo`.
 Only install plugins you trust: plugins are not sandboxed. Plugin installation
