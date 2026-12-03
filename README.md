@@ -6,32 +6,36 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-orange)](LICENSE)
 
 A minimal working example: one daemon, one cog, and an owner-only
-`/sample_echo text` command. No formatter dependencies or lifecycle hooks.
+`/sample_echo text` command.
 
 `SampleDaemon` handles bounded IPC echo requests in its own process.
 `SampleCog` defers the Discord interaction, requests the daemon, and sends
 an ephemeral reply without mentions. Cynthia supplies daemon startup, the idle
 service loop, and shutdown; the sample does not duplicate them.
 
-## Enable in Cynthia
+## Create and enable a plugin
 
-Add this to Cynthia's working-directory `plugins.toml`:
+Cynthia rejects `serenagrace/cynthia-plugin` itself: it is a template, not a
+loadable plugin. Create a separate repository from it, adapt the names as
+described below, and publish a stable release tag. Add the new repository to
+Cynthia's working-directory `plugins.toml`, using its actual owner, repository,
+manifest name, and release tag:
 
 ```toml
 [[plugins]]
-name = "sample"
-repository = "serenagrace/cynthia-plugin"
-ref = "master"
+name = "example"
+repository = "your-account/cynthia-example"
+ref = "v1.0.0"
 ```
 
-The explicit name is required because the manifest calls this plugin `sample`,
-not `cynthia-plugin`. This short repository form requires Cynthia 2.0.3 or later.
-On older hosts, set `repository` to
-`"https://github.com/serenagrace/cynthia-plugin"` instead. If you already use a
-`plugins = [...]` array, add this entry as an inline table rather than combining
-the array with `[[plugins]]` sections.
+Set `name` to the manifest name if it differs from the repository name. This
+short repository form requires Cynthia 2.0.3 or later. Older hosts require a full
+GitHub HTTPS URL. If you already use a `plugins = [...]` array, add this entry
+as an inline table rather than combining it with `[[plugins]]` sections. Omit
+`ref` to follow stable release tags; branch names are not valid refs on
+Cynthia 2.0.5.
 
-Restart Cynthia to install and load it, then use `/sample_echo`.
+Restart Cynthia to install and load it.
 Only install plugins you trust: plugins are not sandboxed. Plugin installation
 requires a non-root Python 3.11 virtual environment.
 
@@ -40,20 +44,25 @@ requires a non-root Python 3.11 virtual environment.
 Clone this repository and use a non-root virtual environment:
 
 ```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install "cynthia @ git+https://github.com/serenagrace/cynthia.git@v2.0.0"
+python3.11 -m venv env
+source env/bin/activate
+python -m pip install "cynthia @ git+https://github.com/serenagrace/cynthia.git@v2.0.5"
 python -m pip install -e ".[dev]"
-python -m pytest -q
+pre-commit install --install-hooks
+bin/black.sh
+python -m cynthia.plugin_conformance .
+python -m pytest -m "not discord_live" -q
 ```
 
-`v2.0.0` is an existing published release. This sample uses interfaces available
-in Cynthia 2.0.0 and later; the newly extracted official plugin set separately
-requires Cynthia 2.0.1.
+The sample uses interfaces available in Cynthia 2.0.0 and later and is tested
+against 2.0.5. The hooks check isort and Black on commits and pushes. Activate
+`env` before running `bin/black.sh`.
 
-CI resolves the latest published Cynthia release, verifies that release exists,
-and installs its **tag**, not a development branch. Set the repository variable
-`CYNTHIA_RELEASE_TAG` to pin a particular published release instead.
+CI checks formatting, plugin conformance, and tests against a published Cynthia
+release tag. Set the repository variable `CYNTHIA_RELEASE_TAG` to the release
+used for your plugin's publication; otherwise CI uses the latest release.
+Use `bin/bump_version.py` to update the plugin version, and publish tested
+commits with immutable version tags.
 
 ## Adapt
 
@@ -61,3 +70,5 @@ Rename the project, Python package, plugin name, daemon class, and command to
 unique names, and update their manifest references. Put subsystem work in the
 daemon; keep Discord adaptation in the cog. Add configuration, permissions,
 dependencies, or hooks only when your plugin actually needs them.
+Keep the offline real-host test and extend it for your plugin's commands and
+configuration. Mock external services and hardware, not Cynthia's host APIs.

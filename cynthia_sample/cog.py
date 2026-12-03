@@ -1,9 +1,8 @@
 import discord
-from discord import app_commands
-from discord.ext import commands
-
 from cynthia.utils.auth import is_owner
 from cynthia.utils.ipc import IPCError
+from discord import app_commands
+from discord.ext import commands
 
 
 class SampleCog(commands.Cog):
@@ -24,7 +23,9 @@ class SampleCog(commands.Cog):
                 "The sample daemon is unavailable. Try again later."
             ) from error
         await interaction.followup.send(
-            result["text"], ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+            result["text"],
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none(),
         )
 
 

@@ -3,11 +3,29 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from discord import app_commands
-
 from cynthia.utils.ipc import DaemonUnavailable
+from discord import app_commands
+from host_support import cynthia_host, cynthia_ipc
+
 from cynthia_sample.cog import SampleCog
 from cynthia_sample.daemon import SampleDaemon
+
+
+def test_command_uses_real_cynthia_host_and_ipc(cynthia_host, cynthia_ipc):
+    async def run():
+        daemon = SampleDaemon.__new__(SampleDaemon)
+        async with cynthia_host({"bot": {"owner": "1"}}) as bot:
+            async with cynthia_ipc(bot, {"SampleDaemon": daemon.operations}):
+                event = SimpleNamespace(
+                    client=bot,
+                    user=SimpleNamespace(id=1),
+                    response=SimpleNamespace(defer=AsyncMock()),
+                    followup=SimpleNamespace(send=AsyncMock()),
+                )
+                await SampleCog.echo.callback(SampleCog(), event, "hello")
+                assert event.followup.send.await_args.args == ("hello",)
+
+    asyncio.run(run())
 
 
 def interaction(request):
